@@ -1,0 +1,706 @@
+{
+  "name": "smart_crystaldiskinfo_003",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        400
+      ],
+      "id": "cd2ccfbd-e5e1-4d9f-972d-f00934f163f5",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -16,
+        592
+      ],
+      "id": "70b0e7d0-5905-4a10-b6db-b636b776f9ea",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        -80
+      ],
+      "id": "408263b8-747b-4b13-93a3-bc2e5b84d9d5",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "operation": "add",
+        "repositoryPath": "E:/projects/github/resume_website/",
+        "pathsToAdd": "={{ $json.fileName }}"
+      },
+      "type": "n8n-nodes-base.git",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        400
+      ],
+      "id": "47035d9d-3339-4595-b89e-04dc99e28447",
+      "name": "Git Add"
+    },
+    {
+      "parameters": {
+        "operation": "commit",
+        "repositoryPath": "E:/projects/github/resume_website/",
+        "message": "=SMART Data: {{ $now }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.git",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        400
+      ],
+      "id": "f0810050-9650-4c8b-ae7d-474541484dc9",
+      "name": "Git Commit",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "with power_hours as (\nselect\n  cast(create_timestamp as date) as create_timestamp,\n  computer_name,\n  serial_number,\n  max(power_on_hours) as power_on_hours\nfrom youtubedownloader.smart_details\nwhere create_timestamp >= date_sub(date_format(curdate(), '%Y-%m-01'), interval 6 month)\ngroup by\n  cast(create_timestamp as date),\n  computer_name,\n  serial_number\n  )\n  \n  select * from power_hours\n  order by computer_name,power_on_hours desc ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        432,
+        -80
+      ],
+      "id": "9b78590e-0154-4c7a-9a33-b07a6758249f",
+      "name": "Get Power On Hours",
+      "credentials": {
+        "mySql": {
+          "id": "HH96yoA1fK7NWfzp",
+          "name": "youtubedownloader"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        304
+      ],
+      "id": "2f16551e-b596-4618-838a-e1e1303caee4",
+      "name": "Convert to File1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select \ncast(min(create_timestamp ) as date) as logging_date,\nDATEDIFF(now(), cast(min(create_timestamp ) as date)) days_since_warning,\ncomputer_name,\nserial_number,\nhealth_status,\nmax(power_on_hours) as max_power_on_hours\nfrom youtubedownloader.smart_details\nwhere health_status <> 'Good' \ngroup by \ncomputer_name,\nserial_number,\nhealth_status\norder by cast(max(create_timestamp ) as date) desc",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        432,
+        304
+      ],
+      "id": "87f21025-721b-44a0-8a4c-c70621450da1",
+      "name": "Get Drive Warnings",
+      "credentials": {
+        "mySql": {
+          "id": "HH96yoA1fK7NWfzp",
+          "name": "youtubedownloader"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "command": "\"E:\\projects\\python\\kairos_crystaldiskinfo\\.venv\\Scripts\\python.exe\" \"E:\\projects\\python\\kairos_crystaldiskinfo\\cystal_disk_info_log.py\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        208,
+        496
+      ],
+      "id": "b7d0ca78-ccad-44a6-b7dd-bc5b6f989604",
+      "name": "crystal_disk_info_python"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "E:\\projects\\github\\resume_website\\smart\\harddrive-data.json",
+        "options": {
+          "append": false
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        16
+      ],
+      "id": "39d1aa48-725e-492b-be3d-4cb84d8c087e",
+      "name": "write to github"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "C:/wamp64/www/resume_site/smart/harddrive-data.json",
+        "options": {
+          "append": false
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -176
+      ],
+      "id": "61d9c3f8-b2ec-472a-ba9d-47517388881c",
+      "name": "write to wamp"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "E:\\projects\\github\\resume_website\\smart\\harddrive-warning.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        208
+      ],
+      "id": "f2d504aa-a9bf-4373-9aa3-248cf1ffda4c",
+      "name": "write to github1"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "C:/wamp64/www/resume_site/smart/harddrive-warning.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        864,
+        400
+      ],
+      "id": "c21e2f08-e90e-49eb-b4f7-073562e2c892",
+      "name": "write to wamp1"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C09LWCZ9TPB",
+          "mode": "list",
+          "cachedResultName": "kairos-notifications"
+        },
+        "text": "=SMART HardDrive - GitHub Deploy {{ $now }}: \n{{ $json.fileName }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2224,
+        400
+      ],
+      "id": "a16c1847-6a8f-48ce-bf2c-af019b3eb5a9",
+      "name": "slack notifiction",
+      "webhookId": "f6c6de94-2c19-4294-b84c-1ac675d0a692",
+      "executeOnce": true,
+      "credentials": {
+        "slackApi": {
+          "id": "tCLiYmkQlDT14fSr",
+          "name": "kairos"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select \n-- now() current_as_of,\ncast(max(create_timestamp ) as date) as logging_date,\nDATEDIFF(now(), cast(max(create_timestamp ) as date)) days_since_logged,\ncomputer_name,\nserial_number,\nhealth_status,\nmax(power_on_hours) as max_power_on_hours\nfrom youtubedownloader.smart_details\nwhere 1=1 \ngroup by \ncomputer_name,\nserial_number,\nhealth_status\norder by max(power_on_hours) desc\n\nlimit 5",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        432,
+        688
+      ],
+      "id": "f8333204-53eb-49a4-ad71-d8c57c51416f",
+      "name": "top 5 highest hours",
+      "credentials": {
+        "mySql": {
+          "id": "HH96yoA1fK7NWfzp",
+          "name": "youtubedownloader"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "E:\\projects\\github\\resume_website\\smart\\harddrive-top5.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        592
+      ],
+      "id": "49746ad8-181b-4a56-9c9a-8bb95600ba2b",
+      "name": "write to github2"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "C:/wamp64/www/resume_site/smart/harddrive-top5.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        784
+      ],
+      "id": "8aa8efdc-4fe2-4d5e-91ac-b7e32f77f13e",
+      "name": "write to wamp2"
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        688
+      ],
+      "id": "9111a6a4-5aec-4e8d-8ddc-6b69a8072bda",
+      "name": "Convert to File2"
+    },
+    {
+      "parameters": {
+        "operation": "push",
+        "repositoryPath": "E:/projects/github/resume_website/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.git",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        400
+      ],
+      "id": "00486d33-9835-4a63-8482-2751e0128ab3",
+      "name": "Git Push",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1104,
+        368
+      ],
+      "id": "80112791-94ef-4a0d-b630-70d59a61b4ba",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "fileName"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        400
+      ],
+      "id": "92b3180c-56c1-4a15-940d-438ab46a2ed1",
+      "name": "Aggregate",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "with base as (\nselect \nnow() as last_data_refresh,\nmin(create_timestamp) as min_create_timestamp,\nmax(create_timestamp) as max_create_timestamp,\ncast(min(create_timestamp ) as date) as min_create_date,\ncast(max(create_timestamp ) as date) as max_create_date,\nmax(power_on_hours) as max_power_on_hours,\ncomputer_name,\nserial_number  \nfrom youtubedownloader.smart_details\nwhere 1=1\ngroup by \ncomputer_name,\nserial_number \n),\nlatest as (\nselect\ncomputer_name as computer_name_latest,\nmax(max_create_timestamp) as create_timestamp_latest,\nmax(max_power_on_hours) as max_power_on_hours2\nfrom base\ngroup by\ncomputer_name\n),\nbase2 as (\nselect * from base b \ninner join latest l \non b.computer_name = l.computer_name_latest\nand b.max_create_timestamp = l.create_timestamp_latest\n)\n\nselect\ncomputer_name as drive_host,\nlast_data_refresh as data_current_as_of,\nmax_create_timestamp as last_host_refresh,\nmax_power_on_hours2 as max_power_on_hours,\ncount(1) as drive_count\n\n\nfrom base2\ngroup by last_data_refresh,\nmax_create_timestamp,computer_name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        432,
+        1072
+      ],
+      "id": "6e2cc89e-12fe-4907-82bf-857f3eabfc61",
+      "name": "currentdata",
+      "credentials": {
+        "mySql": {
+          "id": "HH96yoA1fK7NWfzp",
+          "name": "youtubedownloader"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        1072
+      ],
+      "id": "3549e146-bb3b-403c-b628-38449fd5332d",
+      "name": "Convert to File3"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "C:/wamp64/www/resume_site/smart/harddrive-current.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        1168
+      ],
+      "id": "6f735fc4-4b96-4074-a6f7-29c3781e258c",
+      "name": "write to wamp3"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "E:\\projects\\github\\resume_website\\smart\\harddrive-current.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        976
+      ],
+      "id": "98352850-f922-4778-896b-33d9345de766",
+      "name": "write to github3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "crystal_disk_info_python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "crystal_disk_info_python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "write to github",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "write to wamp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Git Add": {
+      "main": [
+        [
+          {
+            "node": "Git Commit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Git Commit": {
+      "main": [
+        [
+          {
+            "node": "Git Push",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Power On Hours": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File1": {
+      "main": [
+        [
+          {
+            "node": "write to github1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "write to wamp1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Drive Warnings": {
+      "main": [
+        [
+          {
+            "node": "Convert to File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "crystal_disk_info_python": {
+      "main": [
+        [
+          {
+            "node": "Get Power On Hours",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Drive Warnings",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "top 5 highest hours",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "currentdata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "write to github": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "write to github1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "top 5 highest hours": {
+      "main": [
+        [
+          {
+            "node": "Convert to File2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "write to github2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Convert to File2": {
+      "main": [
+        [
+          {
+            "node": "write to github2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "write to wamp2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Git Push": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "write to wamp": {
+      "main": [
+        []
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Git Add",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "slack notifiction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "currentdata": {
+      "main": [
+        [
+          {
+            "node": "Convert to File3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File3": {
+      "main": [
+        [
+          {
+            "node": "write to github3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "write to wamp3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "write to github3": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Chicago",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "558064f8-11ae-4af2-b44c-28de0deae915",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "63ae5b4c70b224fb791221fdd388ca8a66d3ddeb95fb19ac6a7f7a96c0656790"
+  },
+  "id": "taGPTvPGWp9AcLHP",
+  "tags": []
+}
